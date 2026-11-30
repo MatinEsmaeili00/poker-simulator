@@ -1,0 +1,42 @@
+# --- Python virtual environments and caches ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+
+# --- Official server engine ---
+# Downloaded by `python -m testing.get_engine`, never stored in this repo:
+# the official repo (binaya07/ai-poker-server) has no license file.
+app/
+
+# --- Benchmark output (re-create it by running the benchmark) ---
+results/
+*.csv
+*.log
+
+# --- Credentials and local settings (never commit these) ---
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+secrets.*
+credentials.*
+
+# --- Editor and operating-system files ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Office files (course slides stay out of the repo) ---
+*.pptx
+*.ppt
+~$*
