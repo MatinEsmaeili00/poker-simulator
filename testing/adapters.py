@@ -21,6 +21,7 @@ That way we test the real bot code, not a copy of it.
 
 from bot.decision import N_SIMS_BY_PHASE
 from bot.decision import choose_action as montecarlo_choose_action
+from bot.decision import new_bot as new_montecarlo_bot
 from bot.equity import monte_carlo_equity
 from bot.state import parse_state
 
@@ -30,6 +31,7 @@ from testing.strategies import maniac
 from testing.strategies import mirror
 from testing.strategies import mirror_loose
 from testing.strategies import mirror_tight
+from testing.strategies import montecarlo_v1
 from testing.strategies import nit
 from testing.strategies import random_bot
 from testing.strategies import stab_bot
@@ -44,7 +46,9 @@ from testing.strategies import stab_bot
 # equity, it will crash, the crash is counted as an "error" in the benchmark,
 # and you should flip its flag here to True.)
 STRATEGIES = {
-    "montecarlo":      (montecarlo_choose_action, True),   # our main bot (bot/decision.py)
+    "montecarlo":      (montecarlo_choose_action, False),  # our main bot, v2 (bot/decision.py);
+                                                           # computes its own range-based equity
+    "montecarlo_v1":   (montecarlo_v1.choose_action, True),  # the original bot, frozen for comparison
     "calling_station": (calling_station.choose_action, False),
     "fold_bot":        (fold_bot.choose_action, False),
     "maniac":          (maniac.choose_action, False),
@@ -54,6 +58,14 @@ STRATEGIES = {
     "nit":             (nit.choose_action, True),          # uses equity after the flop
     "random_bot":      (random_bot.choose_action, False),
     "stab_bot":        (stab_bot.choose_action, False),
+}
+
+
+# Strategies that remember opponents between hands. Every seat gets its own fresh
+# copy from these factories, so two seats, two tables or two test runs never
+# share memory (that would make results depend on what ran before).
+FACTORIES = {
+    "montecarlo": new_montecarlo_bot,
 }
 
 
@@ -107,6 +119,8 @@ def make_bot(player_id, strategy_name, sims=None):
         known = ", ".join(sorted(STRATEGIES))
         raise ValueError(f"Unknown strategy '{strategy_name}'. Known strategies: {known}")
     choose_action, uses_equity = STRATEGIES[strategy_name]
+    if strategy_name in FACTORIES:
+        choose_action = FACTORIES[strategy_name](player_id)
     return BotPlayer(player_id, strategy_name, choose_action, uses_equity, sims)
 
 

@@ -7,9 +7,9 @@ import websockets
 
 from .equity import monte_carlo_equity
 from .state import parse_state
-from .decision import N_SIMS_BY_PHASE, choose_action, fallback_action
+from .decision import fallback_action, get_bot
 
-TIME_BUDGET_S = 10.0   # leaves 5s of the 15s window for network + jitter
+TIME_BUDGET_S = 3.0    # the server auto-checks/folds after 5 s; bot v2 decides in ~20-100 ms
 
 
 async def run_bot(player_id, url, verbose=True):
@@ -42,6 +42,8 @@ async def run_bot(player_id, url, verbose=True):
             if mtype != "state":
                 continue
 
+            bot = get_bot(player_id)
+            bot.observe(msg["payload"])          # learn from every broadcast, not only our turns
             st = parse_state(msg["payload"], player_id)
             if st is None:
                 continue
@@ -59,21 +61,17 @@ async def run_bot(player_id, url, verbose=True):
 
             t0 = time.monotonic()
             try:
-                n_sims = N_SIMS_BY_PHASE.get(st.phase, 2000)
-                equity = monte_carlo_equity(
-                    st.hole, st.community, max(st.opp_count, 1), n_sims=n_sims
-                )
+                action, amount = bot.choose_action(st)
                 if time.monotonic() - t0 > TIME_BUDGET_S:
-                    action, amount = fallback_action(st)
-                else:
-                    action, amount = choose_action(st, equity)
+                    print(f"[{player_id}] slow decision: {time.monotonic() - t0:.2f}s", flush=True)
             except Exception as e:
                 print(f"[{player_id}] decision error: {e!r}", flush=True)
                 action, amount = fallback_action(st)
 
             if verbose:
+                info = bot.last_info
                 print(f"[{player_id}] H{st.hand_number} {st.phase} "
-                      f"eq={equity if 'equity' in dir() else float('nan'):.3f} "
+                      f"eq={info.get('eq', float('nan')):.3f} "
                       f"to_call={max(st.current_bet-st.me_bet,0)} "
                       f"pot={st.pot} opps={st.opp_count} -> {action} {amount}",
                       flush=True)

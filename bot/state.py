@@ -22,6 +22,14 @@ class ParsedState:
     opp_count: int                       # players still in hand (not folded)
     can_raise: bool
     players_raw: list[dict] = field(default_factory=list)
+    # Added for bot v2 (all optional, so older code that builds a ParsedState still works).
+    # They come straight from the server's state message.
+    big_blind: int = 0
+    dealer: str | None = None              # player id on the button
+    small_blind_player: str | None = None
+    big_blind_player: str | None = None
+    last_action: dict | None = None        # the most recent action at the table
+    raw: dict = field(default_factory=dict)  # the whole state message
 
 
 def parse_state(raw_payload, player_id):
@@ -56,4 +64,10 @@ def parse_state(raw_payload, player_id):
         opp_count=len(opps_live),
         can_raise=can_raise,
         players_raw=raw_payload["players"],
+        big_blind=raw_payload.get("big_blind", 0),
+        dealer=raw_payload.get("dealer"),
+        small_blind_player=raw_payload.get("small_blind_player"),
+        big_blind_player=raw_payload.get("big_blind_player"),
+        last_action=raw_payload.get("last_action"),
+        raw=raw_payload,
     )

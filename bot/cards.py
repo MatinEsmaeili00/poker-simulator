@@ -3,7 +3,8 @@
 from treys import Card
 
 SUIT_IDX = {"hearts": 0, "diamonds": 1, "clubs": 2, "spades": 3}
-SUIT_CHR = "shdc"                # index -> char, matches SUIT_IDX ordering
+SUIT_CHR = "shdc"                # index -> treys suit letter. The letters differ from SUIT_IDX names, but the
+                                 # mapping is one-to-one and consistent, so equity is unaffected.
 RANK_CHR = "23456789TJQKA"       # (int - 2) -> char
 
 FULL_DECK = list(range(52))
